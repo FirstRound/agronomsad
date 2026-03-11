@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кадастровый сервис: Агроном сад</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #1a1a1a;
+        }
+
+        .header {
+            background-color: #0d1a12; /* Глубокий фирменный темно-зеленый цвет */
+            color: #ffffff; /* Белый текст для идеального контраста */
+            padding: 24px 32px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.4); /* Усиленная тень для темного фона */
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid #bce139; /* Яркий акцент остался */
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .header::before {
+            content: '';
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            margin-right: 16px;
+            background-color: #e63a46; /* Красный акцент отлично смотрится на темном */
+            border-radius: 50% 50% 50% 5px;
+            transform: rotate(-45deg);
+        }
+
+        #map {
+            flex-grow: 1;
+            width: 100%;
+        }
+
+        .custom-tooltip {
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            color: #0d1a12;
+            background-color: rgba(255, 255, 255, 0.98);
+            border: none;
+            border-radius: 12px;
+            padding: 12px 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+        }
+        
+        .custom-tooltip strong {
+            color: #bce139;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>Кадастровый сервис: Агроном сад</h1>
+    </header>
+    
+    <main id="map"></main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Компактные прилегающие полигоны
+        const cadastralData = {
+            "type": "FeatureCollection",
+            "features": [
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2001" }, "geometry": { "type": "Polygon", "coordinates": [[[39.015, 53.045], [39.020, 53.045], [39.019, 53.042], [39.016, 53.043], [39.015, 53.045]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2002" }, "geometry": { "type": "Polygon", "coordinates": [[[39.020, 53.045], [39.024, 53.044], [39.023, 53.041], [39.019, 53.042], [39.020, 53.045]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2003" }, "geometry": { "type": "Polygon", "coordinates": [[[39.016, 53.043], [39.019, 53.042], [39.020, 53.039], [39.015, 53.038], [39.016, 53.043]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2004" }, "geometry": { "type": "Polygon", "coordinates": [[[39.019, 53.042], [39.023, 53.041], [39.025, 53.037], [39.020, 53.039], [39.019, 53.042]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2005" }, "geometry": { "type": "Polygon", "coordinates": [[[39.024, 53.044], [39.028, 53.043], [39.027, 53.040], [39.023, 53.041], [39.024, 53.044]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2006" }, "geometry": { "type": "Polygon", "coordinates": [[[39.023, 53.041], [39.027, 53.040], [39.029, 53.036], [39.025, 53.037], [39.023, 53.041]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2007" }, "geometry": { "type": "Polygon", "coordinates": [[[39.015, 53.038], [39.020, 53.039], [39.021, 53.035], [39.014, 53.034], [39.015, 53.038]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2008" }, "geometry": { "type": "Polygon", "coordinates": [[[39.020, 53.039], [39.025, 53.037], [39.026, 53.034], [39.021, 53.035], [39.020, 53.039]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2009" }, "geometry": { "type": "Polygon", "coordinates": [[[39.025, 53.037], [39.029, 53.036], [39.030, 53.033], [39.026, 53.034], [39.025, 53.037]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2010" }, "geometry": { "type": "Polygon", "coordinates": [[[39.014, 53.034], [39.021, 53.035], [39.022, 53.031], [39.013, 53.030], [39.014, 53.034]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2011" }, "geometry": { "type": "Polygon", "coordinates": [[[39.021, 53.035], [39.026, 53.034], [39.028, 53.030], [39.022, 53.031], [39.021, 53.035]]] } },
+                { "type": "Feature", "properties": { "cadastral_number": "48:11:0000000:2012" }, "geometry": { "type": "Polygon", "coordinates": [[[39.026, 53.034], [39.030, 53.033], [39.031, 53.029], [39.028, 53.030], [39.026, 53.034]]] } }
+            ]
+        };
+
+        // Инициализация карты
+        const map = L.map('map', {
+            attributionControl: false 
+        }).setView([53.038, 39.022], 15);
+
+        // Оптимизация подгрузки тайлов спутника
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            keepBuffer: 8,
+            updateWhenZooming: false
+        }).addTo(map);
+
+        // Фирменная стилизация полигонов
+        const defaultStyle = {
+            color: "#bce139", 
+            weight: 2,
+            opacity: 0.9,
+            fill: true,
+            fillColor: "#fff",
+            fillOpacity: 0 
+        };
+
+        const hoverStyle = {
+            color: "#e63a46", 
+            weight: 4,
+            opacity: 1,
+            fill: true,
+            fillColor: "#fff",
+            fillOpacity: 0
+        };
+
+        function onEachFeature(feature, layer) {
+            if (feature.properties && feature.properties.cadastral_number) {
+                layer.bindTooltip(
+                    `<strong>Кадастровый номер:</strong>${feature.properties.cadastral_number}`,
+                    { sticky: true, className: 'custom-tooltip' }
+                );
+            }
+
+            layer.on({
+                mouseover: function(e) {
+                    const currentLayer = e.target;
+                    currentLayer.setStyle(hoverStyle);
+                    currentLayer.bringToFront();
+                },
+                mouseout: function(e) {
+                    geojsonLayer.resetStyle(e.target);
+                },
+                click: function(e) {
+                    map.fitBounds(e.target.getBounds());
+                }
+            });
+        }
+
+        const geojsonLayer = L.geoJSON(cadastralData, {
+            style: defaultStyle,
+            onEachFeature: onEachFeature
+        }).addTo(map);
+    </script>
+</body>
+</html>
